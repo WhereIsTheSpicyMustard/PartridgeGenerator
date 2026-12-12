@@ -1,26 +1,24 @@
 /*
    - make solve save every n solutions
         - add solutions to global solution count
-        - save solutions to file
-        - reset ctx.sol_size = 0
-        - ctx.sol can be a fixed array of size n, no realloc needed
-
-
-
-
 */
 #include <stdint.h>
 #include <stdio.h>
 #include <assert.h>
 #include <string.h>
+#include <stdlib.h>
 #include <pthread.h>
 #include "solver.h"
 
 #define THREAD_COUNT 4
 
+// main thread is counted in THREAD_COUNT
+static_assert(THREAD_COUNT <= 256); 
+static_assert(THREAD_COUNT >= 1);
+
 static pthread_mutex_t m1 = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t m2 = PTHREAD_MUTEX_INITIALIZER;
-static uint32_t thread_count = 0;
+static uint8_t thread_id = 0;
 
 static uint32_t start_tile_1 = 1;
 static uint32_t start_tile_2 = 2;
@@ -30,43 +28,84 @@ static void* worker(void* arg)
     (void)arg;
 
     Context ctx;
+    uint32_t batch = 0;
+    uint32_t local_start_tile_1;
+    uint32_t local_start_tile_2;
 
     pthread_mutex_lock(&m1);
-    const uint32_t thread_id = thread_count;
-    ++thread_count;
+    const uint8_t this_id = thread_id;
+    ++thread_id;
     pthread_mutex_unlock(&m1);
 
     while (1) {
         memset(&ctx, 0, sizeof(Context));
+        ctx.id = this_id;
+        ctx.batch = batch;
 
         // set starting tiles
         pthread_mutex_lock(&m2);
-        if (start_tile_1 > GRID_MAX_CELL) {
-            pthread_mutex_unlock(&m2);
-            return NULL;
+        {
+            if (start_tile_1 > GRID_MAX_CELL) {
+                pthread_mutex_unlock(&m2);
+                return NULL; // end of search
+            }
+
+            local_start_tile_1 = start_tile_1;
+            local_start_tile_2 = start_tile_2;
+
+            ++start_tile_2;
+
+            if (start_tile_2 > GRID_MAX_CELL) {
+                start_tile_2 = 1;
+                ++start_tile_1;
+            }
         }
-
-        grid_place_tile(&ctx, 0, 0, start_tile_1);
-        grid_place_tile(&ctx, 0, start_tile_1, start_tile_2);
-
-        ++start_tile_2;
-        if (start_tile_2 > GRID_MAX_CELL) {
-            start_tile_2 = 1;
-            ++start_tile_1;
-        }
-
         pthread_mutex_unlock(&m2);
 
-        grid_solve(&ctx);
+        grid_place_tile(&ctx, 0, 0, local_start_tile_1);
+        grid_place_tile(&ctx, 0, local_start_tile_1, local_start_tile_2);
+        ctx.cur.tiles[0] = (uint8_t)local_start_tile_1;
+        ctx.cur.tiles[1] = (uint8_t)local_start_tile_2;
+        fprintf(stdout, "Chunk %02x%02x   started on thread %u\n", local_start_tile_1, local_start_tile_2, this_id);
+
+
+        grid_solve_explicit(&ctx, 0, 0, 2);
+
+        if (ctx.sol_size != 0) {
+            char file_name[FILE_NAME_SIZE];
+            file_name_generate(file_name, this_id, ctx.batch);
+            if (save_bytes((uint8_t*)&(ctx.sol), ctx.sol_size * sizeof(Solution), file_name))
+                abort();
+            fprintf(stdout, "Batch %02x-%02x-%08x saved\n", GRID_MAX_CELL, ctx.id, ctx.batch);
+            ++(ctx.batch);
+        }
+
+        batch = ctx.batch;
+        fprintf(stdout, "Chunk %02x%02x completed on thread %u\n", local_start_tile_1, local_start_tile_2, this_id);
     }
 }
 
 int main(void)
 {
-    Context ctx = {0};
-    grid_solve(&ctx);
+#if THREAD_COUNT > 1
+    static pthread_t threads[THREAD_COUNT - 1];
 
-    printf("Number of solutions: %zu\n", ctx.sol_size);
+    for (uint32_t i = 0; i < THREAD_COUNT - 1; ++i) 
+        if (0 != pthread_create(threads + i, NULL, worker, NULL)) {
+            fprintf(stderr, "Failed to create thread %u\n", i);
+            return 1;
+        }
+#endif
+
+    worker(NULL);
+
+#if THREAD_COUNT > 1
+    for (uint32_t i = 0; i < THREAD_COUNT - 1; ++i) 
+        if (0 != pthread_join(threads[i], NULL)) {
+            fprintf(stderr, "Failed to join thread %u\n", i);
+            return 1;
+        }
+#endif
 
     return 0;
 }
