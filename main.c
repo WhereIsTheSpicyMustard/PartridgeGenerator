@@ -1,7 +1,3 @@
-/*
-   - make solve save every n solutions
-        - add solutions to global solution count
-*/
 #include <stdint.h>
 #include <stdio.h>
 #include <assert.h>
@@ -62,8 +58,10 @@ static void* worker(void* arg)
         }
         pthread_mutex_unlock(&m2);
 
-        grid_place_tile(&ctx, 0, 0, local_start_tile_1);
-        grid_place_tile(&ctx, 0, local_start_tile_1, local_start_tile_2);
+        if (
+                grid_place_tile(&ctx, 0, 0, local_start_tile_1) != 0 ||
+                grid_place_tile(&ctx, 0, local_start_tile_1, local_start_tile_2) != 0)
+            continue;
         ctx.cur.tiles[0] = (uint8_t)local_start_tile_1;
         ctx.cur.tiles[1] = (uint8_t)local_start_tile_2;
         fprintf(stdout, "Chunk %02x%02x   started on thread %u\n", local_start_tile_1, local_start_tile_2, this_id);
@@ -74,8 +72,7 @@ static void* worker(void* arg)
         if (ctx.sol_size != 0) {
             char file_name[FILE_NAME_SIZE];
             file_name_generate(file_name, this_id, ctx.batch);
-            if (save_bytes((uint8_t*)&(ctx.sol), ctx.sol_size * sizeof(Solution), file_name))
-                abort();
+            ASSERT(0 == save_bytes((uint8_t*)&(ctx.sol), ctx.sol_size * sizeof(Solution), file_name));
             fprintf(stdout, "Batch %02x-%02x-%08x saved\n", GRID_MAX_CELL, ctx.id, ctx.batch);
             ++(ctx.batch);
         }

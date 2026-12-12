@@ -123,7 +123,6 @@ int grid_solve_explicit(Context* restrict ctx, const uint32_t start_i, const uin
              return 0;
         }
 
-
     // grid is solved here
     ctx->sol[ctx->sol_size] = ctx->cur;
     ++(ctx->sol_size);
@@ -131,8 +130,7 @@ int grid_solve_explicit(Context* restrict ctx, const uint32_t start_i, const uin
     if (ctx->sol_size >= SOL_CAP) {
         char file_name[FILE_NAME_SIZE];
         file_name_generate(file_name, ctx->id, ctx->batch);
-        if (save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), file_name))
-            abort();
+        ASSERT(0 == save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), file_name));
         ctx->sol_size = 0;
         fprintf(stdout, "Batch %02x-%02x-%08x saved\n", GRID_MAX_CELL, ctx->id, ctx->batch);
         ++(ctx->batch);
