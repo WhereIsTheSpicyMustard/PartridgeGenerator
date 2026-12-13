@@ -8,10 +8,13 @@
 #include <string.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include "solver.h"
 
 #include "config.h"
 
+
+static atomic_uint_fast64_t solution_count = 0;
 
 static void* worker(void* arg)
 {
@@ -80,6 +83,7 @@ next:
         fprintf(stdout, "Chunk %s started on thread: %u\n", file_name, id);
 
         grid_solve_explicit(ctx, 0, 0, START_TILE_COUNT);
+        atomic_fetch_add_explicit(&solution_count, ctx->solution_count, memory_order_relaxed);
 
         if (ctx->sol_size != 0) {
             save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), file_name);
@@ -113,6 +117,6 @@ int main(void)
     }
 #endif
 
-    printf("done\n");
+    printf("Number of Solutions: %llu\n", solution_count);
     return 0;
 }

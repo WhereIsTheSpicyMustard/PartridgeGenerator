@@ -90,6 +90,7 @@ void grid_solve_explicit(Context* restrict ctx, const uint32_t start_i, const ui
     // grid is solved here
     ctx->sol[ctx->sol_size] = ctx->cur;
     ++(ctx->sol_size);
+    ++(ctx->solution_count);
 
     if (ctx->sol_size >= SOL_CAP) {
         save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), ctx->chunk);

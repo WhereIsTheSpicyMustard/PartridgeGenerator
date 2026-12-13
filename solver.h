@@ -26,6 +26,7 @@ typedef struct {
     uint8_t tiles[GRID_MAX_CELL];
     size_t sol_size;
     char* chunk;
+    uint64_t solution_count;
     uint32_t id;
     uint32_t batch;
 } Context;
