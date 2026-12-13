@@ -1,6 +1,5 @@
 /* TODO
-   - make chunks more granular to accomodate more threads
-   - proper save and resume progress
+   - optimize solve function
 */
 #include <stdint.h>
 #include <stdio.h>
@@ -85,10 +84,11 @@ next:
         grid_solve_explicit(ctx, 0, 0, START_TILE_COUNT);
         atomic_fetch_add_explicit(&solution_count, ctx->solution_count, memory_order_relaxed);
 
-        if (ctx->sol_size != 0) {
+        for (uint32_t i = 0; i < 8; ++i)
+            ctx->chunk[i + 2 * START_TILE_COUNT + 4] = hex[(ctx->batch >> (4 * i)) & 0xf];
+
+        if (ctx->sol_size != 0) 
             save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), file_name);
-            fprintf(stdout, "File %s saved\n", file_name);
-        }
 
         fprintf(stdout, "Chunk %s completed on thread %u\n", file_name, id);
     }
@@ -117,6 +117,6 @@ int main(void)
     }
 #endif
 
-    printf("Number of Solutions: %llu\n", solution_count);
+    printf("Number of Solutions: %lu\n", solution_count);
     return 0;
 }
