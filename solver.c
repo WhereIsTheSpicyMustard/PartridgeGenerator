@@ -63,6 +63,7 @@ void grid_solve(Context* restrict ctx, const uint32_t i, const uint32_t row_widt
         ctx->sol[ctx->sol_size] = ctx->cur;
         ++(ctx->sol_size);
         ++(ctx->solution_count);
+        ASSERT(ctx->solution_count < 100);
 
         if (ctx->sol_size >= SOL_CAP) {
             file_name_set_batch(ctx->file_name, ctx->batch);
