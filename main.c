@@ -41,7 +41,7 @@ static void* worker(void* arg)
 next:
         memset(ctx, 0, sizeof(Context));
         ctx->id = id;
-        ctx->chunk = file_name;
+        ctx->file_name = file_name;
 
         // set starting tiles
         pthread_mutex_lock(&mutex);
@@ -77,15 +77,13 @@ next:
             file_name[2 * i + 3] = hex[(start_tiles_local[START_TILE_COUNT - i - 1] >> 4) & 0xf];
             file_name[2 * i + 4] = hex[start_tiles_local[START_TILE_COUNT - i - 1] & 0xf];
         }
-        for (uint32_t i = 0; i < 8; ++i)
-            ctx->chunk[i + 2 * START_TILE_COUNT + 4] = hex[(ctx->batch >> (4 * i)) & 0xf];
+        file_name_set_batch(ctx->file_name, ctx->batch);
         fprintf(stdout, "Chunk %s started on thread: %u\n", file_name, id);
 
         grid_solve_explicit(ctx, 0, 0, START_TILE_COUNT);
         atomic_fetch_add_explicit(&solution_count, ctx->solution_count, memory_order_relaxed);
 
-        for (uint32_t i = 0; i < 8; ++i)
-            ctx->chunk[i + 2 * START_TILE_COUNT + 4] = hex[(ctx->batch >> (4 * i)) & 0xf];
+        file_name_set_batch(ctx->file_name, ctx->batch);
 
         if (ctx->sol_size != 0) 
             save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), file_name);

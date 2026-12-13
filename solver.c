@@ -7,14 +7,13 @@
 
 #include "config.h"
 
-
-void save_bytes(const uint8_t* restrict const byte_arr, const size_t size, const char* restrict const filename)
+void save_bytes(const uint8_t* restrict const byte_arr, const size_t size, const char* restrict const file_name)
 {
     ASSERT(byte_arr != NULL);
-    ASSERT(filename != NULL);
+    ASSERT(file_name != NULL);
     ASSERT(size != 0);
 
-    FILE* fp = fopen(filename, "wb");
+    FILE* fp = fopen(file_name, "wb");
     ASSERT(fp != NULL);
 
     ASSERT(fwrite(byte_arr, 1, size, fp) == size);
@@ -66,8 +65,6 @@ void grid_remove_tile(Context* restrict ctx, const uint32_t x, const uint32_t y,
 
 void grid_solve_explicit(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j, const size_t depth)
 {
-    static const char hex[] = "0123456789abcdef";
-
     for (uint32_t i = start_i; i < GRID_WIDTH; ++i)
         for (uint32_t j = ((i == start_i) ? start_j : 0); j < GRID_WIDTH; ++j) {
              if (ctx->grid.cells[i][j] != 0)
@@ -93,14 +90,12 @@ void grid_solve_explicit(Context* restrict ctx, const uint32_t start_i, const ui
     ++(ctx->solution_count);
 
     if (ctx->sol_size >= SOL_CAP) {
-        save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), ctx->chunk);
+        file_name_set_batch(ctx->file_name, ctx->batch);
+        save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), ctx->file_name);
         ctx->sol_size = 0;
-        for (uint32_t i = 0; i < 8; ++i)
-            ctx->chunk[i + 2 * START_TILE_COUNT + 4] = hex[(ctx->batch >> (4 * i)) & 0xf];
-        fprintf(stdout, "Batch %u of chunk %s saved\n", ctx->batch, ctx->chunk);
+        fprintf(stdout, "Batch %u of chunk %s saved\n", ctx->batch, ctx->file_name);
         ++(ctx->batch);
     }
 }
-
 
 
