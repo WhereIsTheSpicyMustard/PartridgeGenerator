@@ -2,6 +2,7 @@
    - optimize solve function
 */
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <assert.h>
 #include <string.h>
@@ -115,6 +116,6 @@ int main(void)
     }
 #endif
 
-    printf("Number of Solutions: %lu\n", solution_count);
+    printf("Number of Solutions: %" PRIu64 "\n", atomic_load(&solution_count));
     return 0;
 }

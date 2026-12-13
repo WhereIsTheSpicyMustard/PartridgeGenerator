@@ -6,7 +6,7 @@
 #define THREAD_COUNT 8
 #define GRID_MAX_CELL 8
 #define SOL_CAP 256
-#define START_TILE_COUNT 1
+#define START_TILE_COUNT 3
 #define FILE_NAME_SIZE (START_TILE_COUNT * 2 + 4 + 3 + 9 + 1)
 // 4: .bin
 // 3: xx- (GRID_MAX_CELL)
