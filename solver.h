@@ -18,7 +18,8 @@ typedef struct {
 typedef struct {
     Solution sol[SOL_CAP];
     Solution cur;
-    uint8_t tiles[MAX_TILE];
+    uint32_t height[GRID_WIDTH];
+    uint32_t tiles[MAX_TILE];
     size_t sol_size;
     char* file_name;
     uint64_t solution_count;
@@ -27,8 +28,8 @@ typedef struct {
 } Context;
 
 void save_bytes(const uint8_t* restrict const byte_arr, const size_t size, const char* restrict const file_name);
-int grid_place_tile(Context* restrict ctx, const uint32_t i, const uint32_t tile_width, const uint32_t row_width);
-void grid_remove_tile(Context* restrict ctx, const uint32_t i);
+int grid_place_tile(Context* restrict ctx, const uint32_t tile_index, const uint32_t tile_width, const uint32_t row_width);
+void grid_remove_tile(Context* restrict ctx, const uint32_t tile_index, const uint32_t tile_width, const uint32_t row_width);
 void grid_solve(Context* restrict ctx, const uint32_t i, const uint32_t row_width);
 
 static const char hex[] = "0123456789abcdef";

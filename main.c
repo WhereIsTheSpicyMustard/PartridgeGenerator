@@ -16,11 +16,19 @@ static atomic_uint_fast64_t solution_count = 0;
 
 static void* worker(void* arg)
 {
-    static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-    static uint32_t start_tiles[START_TILE_COUNT] = {0};
-    static Context ctx_arr[THREAD_COUNT];
+    (void)arg;
 
-    const uint32_t id = *((uint32_t*)arg);
+    static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+    static pthread_mutex_t mutex_id = PTHREAD_MUTEX_INITIALIZER;
+    static Context ctx_arr[THREAD_COUNT];
+    static uint32_t start_tiles[START_TILE_COUNT] = {0};
+    static uint32_t thread_id = 0;
+
+    pthread_mutex_lock(&mutex_id);
+    const uint32_t id = thread_id++;
+    fprintf(stdout, "Starting thread %u\n", id);
+    pthread_mutex_unlock(&mutex_id);
+
     Context* ctx = ctx_arr + id;
     uint32_t start_tiles_local[START_TILE_COUNT] = {0};
     char file_name[FILE_NAME_SIZE] = {
@@ -98,25 +106,18 @@ next:
 
 int main(void)
 {
-    static uint32_t thread_ids[THREAD_COUNT] = {0};
-
 #if THREAD_COUNT > 1
-    static pthread_t threads[THREAD_COUNT];
+    static pthread_t threads[THREAD_COUNT - 1];
 
-    for (uint32_t i = 1; i < THREAD_COUNT; ++i) {
-        thread_ids[i] = i;
-        fprintf(stdout, "Starting thread %u\n", i);
-        ASSERT(0 == pthread_create(threads + i, NULL, worker, thread_ids + i));
-    }
+    for (uint32_t i = 0; i < THREAD_COUNT - 1; ++i) 
+        ASSERT(0 == pthread_create(threads + i, NULL, worker, NULL));
 #endif
 
-    fprintf(stdout, "Starting thread 0\n");
-    worker(thread_ids);
+    worker(NULL);
 
 #if THREAD_COUNT > 1
-    for (uint32_t i = 1; i < THREAD_COUNT; ++i) {
+    for (uint32_t i = 0; i < THREAD_COUNT - 1; ++i)
         ASSERT(0 == pthread_join(threads[i], NULL));
-    }
 #endif
 
     printf("Number of Solutions: %" PRIu64 "\n", atomic_load(&solution_count));
