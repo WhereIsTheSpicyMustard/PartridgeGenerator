@@ -21,7 +21,7 @@ void save_bytes(const uint8_t* restrict const byte_arr, const size_t size, const
     ASSERT(0 == fclose(fp));
 }
 
-int grid_place_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const uint32_t width)
+int place_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const uint32_t width)
 {
     assert(ctx != NULL);
     assert(width != 0);
@@ -46,7 +46,7 @@ int grid_place_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, c
     return 0;
 }
 
-void grid_remove_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const uint32_t width)
+void remove_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const uint32_t width)
 {
     assert(ctx != NULL);
     assert(width != 0);
@@ -63,7 +63,7 @@ void grid_remove_tile(Context* restrict ctx, const uint32_t x, const uint32_t y,
     --(ctx->tiles[width - 1]);
 }
 
-void grid_solve_explicit(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j, const size_t depth)
+void solve(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j, const size_t depth)
 {
     for (uint32_t i = start_i; i < GRID_WIDTH; ++i)
         for (uint32_t j = ((i == start_i) ? start_j : 0); j < GRID_WIDTH; ++j) {
@@ -71,14 +71,14 @@ void grid_solve_explicit(Context* restrict ctx, const uint32_t start_i, const ui
                  continue;
 
              for (uint32_t w = 1; w <= GRID_MAX_CELL; ++w) {
-                 const int err = grid_place_tile(ctx, i, j, w);
+                 const int err = place_tile(ctx, i, j, w);
                  if (err == 1) return; // no point in trying larger tiles
                  if (err == 2) continue;
 
                  assert(depth < GRID_WIDTH);
                  ctx->cur.tiles[depth] = (uint8_t)w;
-                 grid_solve_explicit(ctx, i, j, depth + 1);
-                 grid_remove_tile(ctx, i, j, w);
+                 solve(ctx, i, j + w, depth + 1);
+                 remove_tile(ctx, i, j, w);
              }
 
              return;

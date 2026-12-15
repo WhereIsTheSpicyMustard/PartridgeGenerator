@@ -20,6 +20,6 @@ static_assert(THREAD_COUNT >= 1);
 static_assert(START_TILE_COUNT >= 1);
 static_assert(START_TILE_COUNT <= 6);
 static_assert((GRID_MAX_CELL) <= 255);
-static_assert((GRID_MAX_CELL) >= 4);
+static_assert((GRID_MAX_CELL) >= 1);
 
 #endif
