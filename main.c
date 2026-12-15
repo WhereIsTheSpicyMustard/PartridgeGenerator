@@ -119,7 +119,7 @@ int main(void)
 #endif
 
     {
-        size_t solution_count = 0;
+        uint32_t solution_count = 0;
         for (uint32_t i = 0; i < THREAD_COUNT; ++i) {
             solution_count += ctx_arr[i].solution_count;
             if (ctx_arr[i].sol_size == 0)
@@ -130,7 +130,7 @@ int main(void)
             ++(ctx_arr[i].solution_count);
         }
 
-        printf("Number of Solutions: %zu\n", solution_count);
+        printf("Number of Solutions: %u\n", solution_count);
     }
     return 0;
 }

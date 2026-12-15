@@ -18,7 +18,7 @@
 static_assert(THREAD_COUNT <= 256); 
 static_assert(THREAD_COUNT >= 1);
 static_assert(START_TILE_COUNT >= 1);
-static_assert(START_TILE_COUNT <= 8);
+static_assert(START_TILE_COUNT <= 5);
 static_assert((GRID_MAX_CELL) <= 255);
 static_assert((GRID_MAX_CELL) >= 1);
 

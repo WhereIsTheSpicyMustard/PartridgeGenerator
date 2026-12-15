@@ -77,7 +77,13 @@ void solve(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j
              if (ctx->grid.cells[i][j] != 0)
                  continue;
 
-             for (uint32_t w = 1; w <= GRID_MAX_CELL; ++w) {
+             for (uint32_t w = 
+                     (uint32_t)(1 + (i <= 1 || i >= GRID_WIDTH - 2 || j <= 1 || j >= GRID_WIDTH - 2));
+                     w <= GRID_MAX_CELL; ++w) 
+             {
+                 if (0)
+                     continue;
+
                  const int err = place_tile(ctx, i, j, w);
                  if (err == 1) return; // no point in trying larger tiles
                  if (err == 2) continue;
