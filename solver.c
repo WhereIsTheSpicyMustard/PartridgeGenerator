@@ -7,6 +7,13 @@
 
 #include "config.h"
 
+void context_clear(Context* restrict ctx)
+{
+    memset(&(ctx->grid), 0, sizeof(Grid));
+    memset(&(ctx->cur), 0, sizeof(Solution));
+    memset(ctx->tiles, 0, sizeof(ctx->tiles));
+}
+
 void save_bytes(const uint8_t* restrict const byte_arr, const size_t size, const char* restrict const file_name)
 {
     ASSERT(byte_arr != NULL);
@@ -90,11 +97,9 @@ void solve(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j
     ++(ctx->solution_count);
 
     if (ctx->sol_size >= SOL_CAP) {
-        file_name_set_batch(ctx->file_name, ctx->batch);
+        file_name_set_batch(ctx->file_name, ctx->solution_count);
         save_bytes((uint8_t*)&(ctx->sol), ctx->sol_size * sizeof(Solution), ctx->file_name);
         ctx->sol_size = 0;
-        fprintf(stdout, "Batch %u of chunk %s saved\n", ctx->batch, ctx->file_name);
-        ++(ctx->batch);
     }
 }
 

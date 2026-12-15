@@ -24,13 +24,13 @@ typedef struct {
     Solution sol[SOL_CAP];
     Solution cur;
     uint32_t tiles[GRID_MAX_CELL];
+    char file_name[FILE_NAME_SIZE];
     size_t sol_size;
-    char* file_name;
-    uint64_t solution_count;
+    uint32_t solution_count;
     uint32_t id;
-    uint32_t batch;
 } Context;
 
+void context_clear(Context* restrict ctx);
 void save_bytes(const uint8_t* restrict const byte_arr, const size_t size, const char* restrict const file_name);
 int place_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const uint32_t width);
 void remove_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const uint32_t width);

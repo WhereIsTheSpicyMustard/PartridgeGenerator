@@ -5,8 +5,8 @@
 
 #define THREAD_COUNT 8
 #define GRID_MAX_CELL 8
-#define SOL_CAP 256
-#define START_TILE_COUNT 3
+#define SOL_CAP 1024
+#define START_TILE_COUNT 4
 #define FILE_NAME_SIZE (START_TILE_COUNT * 2 + 4 + 3 + 9 + 1)
 // 4: .bin
 // 3: xx- (GRID_MAX_CELL)
@@ -18,7 +18,7 @@
 static_assert(THREAD_COUNT <= 256); 
 static_assert(THREAD_COUNT >= 1);
 static_assert(START_TILE_COUNT >= 1);
-static_assert(START_TILE_COUNT <= 6);
+static_assert(START_TILE_COUNT <= 8);
 static_assert((GRID_MAX_CELL) <= 255);
 static_assert((GRID_MAX_CELL) >= 1);
 
