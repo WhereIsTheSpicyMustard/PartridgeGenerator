@@ -1,4 +1,5 @@
 /* TODO
+   - optimize solve function
 */
 #include <stdint.h>
 #include <inttypes.h>
@@ -12,23 +13,17 @@
 
 #include "config.h"
 
+
 static atomic_uint_fast64_t solution_count = 0;
 
 static void* worker(void* arg)
 {
-    (void)arg;
-
+    static const char hex[] = "0123456789abcdef";
     static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-    static pthread_mutex_t mutex_id = PTHREAD_MUTEX_INITIALIZER;
-    static Context ctx_arr[THREAD_COUNT];
     static uint32_t start_tiles[START_TILE_COUNT] = {0};
-    static uint32_t thread_id = 0;
+    static Context ctx_arr[THREAD_COUNT];
 
-    pthread_mutex_lock(&mutex_id);
-    const uint32_t id = thread_id++;
-    fprintf(stdout, "Starting thread %u\n", id);
-    pthread_mutex_unlock(&mutex_id);
-
+    const uint32_t id = *((uint32_t*)arg);
     Context* ctx = ctx_arr + id;
     uint32_t start_tiles_local[START_TILE_COUNT] = {0};
     char file_name[FILE_NAME_SIZE] = {
@@ -39,8 +34,8 @@ static void* worker(void* arg)
         [FILE_NAME_SIZE - 5] = '.',
         [FILE_NAME_SIZE - 14] = '-',
         [2] = '-',
-        [1] = hex[MAX_TILE & 0xf],
-        [0] = hex[(MAX_TILE >> 4) & 0xf]
+        [1] = hex[GRID_MAX_CELL & 0xf],
+        [0] = hex[(GRID_MAX_CELL >> 4) & 0xf]
     };
 
     while (1) {
@@ -52,7 +47,7 @@ next:
         // set starting tiles
         pthread_mutex_lock(&mutex);
         {
-            if (start_tiles[START_TILE_COUNT - 1] >= MAX_TILE) {
+            if (start_tiles[START_TILE_COUNT - 1] >= GRID_MAX_CELL) {
                 pthread_mutex_unlock(&mutex);
                 fprintf(stdout, "Stopping thread %d\n", id);
                 return NULL; // end of search
@@ -62,7 +57,7 @@ next:
 
             for (uint32_t i = 0; i < START_TILE_COUNT; ++i) {
                 ++(start_tiles[i]);
-                if (start_tiles[i] < MAX_TILE)
+                if (start_tiles[i] < GRID_MAX_CELL)
                     break;
                 if (i == START_TILE_COUNT - 1) 
                     break;
@@ -71,29 +66,23 @@ next:
         }
         pthread_mutex_unlock(&mutex);
 
-        {
-            uint32_t row_width = 0;
-            for (uint32_t i = 0; i < START_TILE_COUNT; ++i) {
-                if (grid_place_tile(ctx, i, start_tiles_local[i] + 1, row_width)) 
-                    goto next;
-                row_width += start_tiles_local[i] + 1;
-                if (row_width > GRID_WIDTH) 
-                    goto next;
-                if (row_width == GRID_WIDTH) 
-                    row_width = 0;
-            }
-
-            // gen file name
-            for (uint32_t i = 0; i < START_TILE_COUNT; ++i) {
-                file_name[2 * i + 3] = hex[(start_tiles_local[START_TILE_COUNT - i - 1] >> 4) & 0xf];
-                file_name[2 * i + 4] = hex[start_tiles_local[START_TILE_COUNT - i - 1] & 0xf];
-            }
-            file_name_set_batch(ctx->file_name, ctx->batch);
-            fprintf(stdout, "Chunk %s started on thread: %u\n", file_name, id);
-
-            grid_solve(ctx, START_TILE_COUNT, row_width);
-            atomic_fetch_add_explicit(&solution_count, ctx->solution_count, memory_order_relaxed);
+        for (uint32_t i = 0, offset = 0; i < START_TILE_COUNT; ++i) {
+            if (grid_place_tile(ctx, 0, offset, start_tiles_local[i] + 1)) 
+                goto next;
+            offset += start_tiles_local[i] + 1;
+            ctx->cur.tiles[i] = (uint8_t)(start_tiles_local[i] + 1);
         }
+
+        // gen file name
+        for (uint32_t i = 0; i < START_TILE_COUNT; ++i) {
+            file_name[2 * i + 3] = hex[(start_tiles_local[START_TILE_COUNT - i - 1] >> 4) & 0xf];
+            file_name[2 * i + 4] = hex[start_tiles_local[START_TILE_COUNT - i - 1] & 0xf];
+        }
+        file_name_set_batch(ctx->file_name, ctx->batch);
+        fprintf(stdout, "Chunk %s started on thread: %u\n", file_name, id);
+
+        grid_solve_explicit(ctx, 0, 0, START_TILE_COUNT);
+        atomic_fetch_add_explicit(&solution_count, ctx->solution_count, memory_order_relaxed);
 
         file_name_set_batch(ctx->file_name, ctx->batch);
 
@@ -106,18 +95,25 @@ next:
 
 int main(void)
 {
-#if THREAD_COUNT > 1
-    static pthread_t threads[THREAD_COUNT - 1];
+    static uint32_t thread_ids[THREAD_COUNT] = {0};
 
-    for (uint32_t i = 0; i < THREAD_COUNT - 1; ++i) 
-        ASSERT(0 == pthread_create(threads + i, NULL, worker, NULL));
+#if THREAD_COUNT > 1
+    static pthread_t threads[THREAD_COUNT];
+
+    for (uint32_t i = 1; i < THREAD_COUNT; ++i) {
+        thread_ids[i] = i;
+        fprintf(stdout, "Starting thread %u\n", i);
+        ASSERT(0 == pthread_create(threads + i, NULL, worker, thread_ids + i));
+    }
 #endif
 
-    worker(NULL);
+    fprintf(stdout, "Starting thread 0\n");
+    worker(thread_ids);
 
 #if THREAD_COUNT > 1
-    for (uint32_t i = 0; i < THREAD_COUNT - 1; ++i)
+    for (uint32_t i = 1; i < THREAD_COUNT; ++i) {
         ASSERT(0 == pthread_join(threads[i], NULL));
+    }
 #endif
 
     printf("Number of Solutions: %" PRIu64 "\n", atomic_load(&solution_count));
