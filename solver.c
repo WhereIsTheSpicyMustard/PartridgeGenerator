@@ -12,6 +12,7 @@ void context_clear(Context* restrict ctx)
     memset(&(ctx->grid), 0, sizeof(Grid));
     memset(&(ctx->cur), 0, sizeof(Solution));
     memset(ctx->tiles, 0, sizeof(ctx->tiles));
+    memset(ctx->row_mask, 0, sizeof(ctx->row_mask));
 }
 
 void save_bytes(const uint8_t* restrict const byte_arr, const size_t size, const char* restrict const file_name)
@@ -45,8 +46,10 @@ int place_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const 
         for (uint32_t j = y; j < y + width; ++j)
             if (ctx->grid.cells[i][j] != 0) return 1;
 
-    for (uint32_t i = x; i < x + width; ++i)
+    for (uint32_t i = x; i < x + width; ++i) {
         memset(&ctx->grid.cells[i][y], (uint8_t)width, width);
+        ctx->row_mask[i] |= ((1UL << width) - 1) << y;
+    }
     ++(ctx->tiles[width - 1]);
 
     return 0;
@@ -59,10 +62,14 @@ void remove_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, cons
     assert(width <= GRID_MAX_CELL);
     assert(ctx->tiles[width - 1] != 0);
 
-    for (uint32_t i = x; i < x + width; ++i)
+    for (uint32_t i = x; i < x + width; ++i) {
         memset(&ctx->grid.cells[i][y], 0, width);
+        ctx->row_mask[i] &= ~(((1UL << width) - 1) << y);
+    }
     --(ctx->tiles[width - 1]);
 }
+
+#define max(a, b) ((a) >= (b) ? (a) : (b))
 
 void solve(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j, const size_t depth)
 {
@@ -81,7 +88,7 @@ void solve(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j
                      (uint32_t)(1 + (i <= 1 || i >= GRID_WIDTH - 2 || j <= 1 || j >= GRID_WIDTH - 2));
                      w <= max_w; ++w) 
              {
-                 const int err = place_tile(ctx, i, j, w);
+                 const int err = place_tile(ctx, i, (uint32_t)__builtin_ctzll(~(ctx->row_mask[i])), w);
                  if (err == 1) return; // no point in trying larger tiles
                  if (err == 2) continue;
 

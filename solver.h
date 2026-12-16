@@ -22,6 +22,7 @@ typedef struct {
 typedef struct {
     Grid grid;
     Solution sol[SOL_CAP];
+    uint64_t row_mask[GRID_WIDTH];
     Solution cur;
     uint32_t tiles[GRID_MAX_CELL];
     char file_name[FILE_NAME_SIZE];
