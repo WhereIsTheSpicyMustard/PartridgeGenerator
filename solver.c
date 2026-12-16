@@ -46,8 +46,7 @@ int place_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, const 
             if (ctx->grid.cells[i][j] != 0) return 1;
 
     for (uint32_t i = x; i < x + width; ++i)
-        for (uint32_t j = y; j < y + width; ++j)
-            ctx->grid.cells[i][j] = (uint8_t)width;
+        memset(&ctx->grid.cells[i][y], (uint8_t)width, width);
     ++(ctx->tiles[width - 1]);
 
     return 0;
@@ -61,12 +60,7 @@ void remove_tile(Context* restrict ctx, const uint32_t x, const uint32_t y, cons
     assert(ctx->tiles[width - 1] != 0);
 
     for (uint32_t i = x; i < x + width; ++i)
-        for (uint32_t j = y; j < y + width; ++j) {
-            assert(i < GRID_WIDTH);
-            assert(j < GRID_WIDTH);
-            assert(ctx->grid.cells[i][j] == (uint8_t)width);
-            ctx->grid.cells[i][j] = 0;
-        }
+        memset(&ctx->grid.cells[i][y], 0, width);
     --(ctx->tiles[width - 1]);
 }
 
@@ -76,14 +70,17 @@ void solve(Context* restrict ctx, const uint32_t start_i, const uint32_t start_j
         for (uint32_t j = ((i == start_i) ? start_j : 0); j < GRID_WIDTH; ++j) {
              if (ctx->grid.cells[i][j] != 0)
                  continue;
+             
+             uint32_t max_w = GRID_WIDTH - i;
+             if (GRID_WIDTH - j < max_w)
+                 max_w = GRID_WIDTH - j;
+             if (GRID_MAX_CELL < max_w)
+                 max_w = GRID_MAX_CELL;
 
              for (uint32_t w = 
                      (uint32_t)(1 + (i <= 1 || i >= GRID_WIDTH - 2 || j <= 1 || j >= GRID_WIDTH - 2));
-                     w <= GRID_MAX_CELL; ++w) 
+                     w <= max_w; ++w) 
              {
-                 if (0)
-                     continue;
-
                  const int err = place_tile(ctx, i, j, w);
                  if (err == 1) return; // no point in trying larger tiles
                  if (err == 2) continue;
