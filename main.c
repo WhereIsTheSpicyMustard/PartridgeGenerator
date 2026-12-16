@@ -70,15 +70,12 @@ next:
         }
         pthread_mutex_unlock(&mutex);
 
-        
-        for (uint32_t x = 0, i = 0; x < GRID_WIDTH && i < START_TILE_COUNT; ++x)
-            for (uint32_t y = 0; y < GRID_WIDTH; ++y) {
-                if (ctx->grid.cells[x][y] != 0)
-                    continue;
-                if (place_tile(ctx, x, y, start_tiles_local[i] + 1)) 
-                    goto next;
-                ctx->cur.tiles[i] = (uint8_t)(start_tiles_local[i] + 1);
-            }
+        for (uint32_t i = 0, offset = 0; i < START_TILE_COUNT; ++i) {
+            if (place_tile(ctx, 0, offset, start_tiles_local[i] + 1)) 
+                goto next;
+            offset += start_tiles_local[i] + 1;
+            ctx->cur.tiles[i] = (uint8_t)(start_tiles_local[i] + 1);
+        }        
 
         // gen file name
         for (uint32_t i = 0; i < START_TILE_COUNT; ++i) {
